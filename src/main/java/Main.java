@@ -2,7 +2,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
@@ -25,6 +25,46 @@ public class Main {
         return null;
     }
 
+    public static List<String> parseInput(String input) {
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (!inSingleQuotes && c == '\\') {
+                if (i + 1 < input.length()) {
+                    current.append(input.charAt(i + 1));
+                    i++;
+                }
+            }
+            else if (c == '\'' && !inDoubleQuotes) {
+                inSingleQuotes = !inSingleQuotes;
+            }
+            else if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+            }
+            else if (Character.isWhitespace(c) && !inSingleQuotes && !inDoubleQuotes) {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+            }
+            else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+        }
+
+        return tokens;
+    }
+
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
 
@@ -32,22 +72,30 @@ public class Main {
             System.out.print("$ ");
             String input = scanner.nextLine();
 
-            String[] tokens = input.split(" ");
+            List<String> tokens = parseInput(input);
 
-            if (tokens[0].equals("exit")) {
+            if (tokens.isEmpty()) {
+                continue;
+            }
+
+            if (tokens.get(0).equals("exit")) {
                 break;
             }
 
-            else if (tokens[0].equals("echo")) {
-                System.out.println(input.substring(5));
+            else if (tokens.get(0).equals("echo")) {
+                for (int i = 1; i < tokens.size(); i++) {
+                    if (i > 1) System.out.print(" ");
+                    System.out.print(tokens.get(i));
+                }
+                System.out.println();
             }
 
-            else if (tokens[0].equals("pwd")) {
+            else if (tokens.get(0).equals("pwd")) {
                 System.out.println(currentDirectory.getCanonicalPath());
             }
 
-            else if (tokens[0].equals("cd")) {
-                String dir = tokens[1];
+            else if (tokens.get(0).equals("cd")) {
+                String dir = tokens.get(1);
                 File newDirectory;
 
                 if (dir.equals("~")) {
@@ -68,8 +116,8 @@ public class Main {
                 }
             }
 
-            else if (tokens[0].equals("type")) {
-                String command = tokens[1];
+            else if (tokens.get(0).equals("type")) {
+                String command = tokens.get(1);
 
                 if (command.equals("echo")
                         || command.equals("exit")
@@ -92,13 +140,11 @@ public class Main {
             }
 
             else {
-                String executable = findExecutable(tokens[0]);
+                String executable = findExecutable(tokens.get(0));
 
                 if (executable != null) {
                     try {
-                        List<String> command = Arrays.asList(tokens);
-
-                        Process process = new ProcessBuilder(command)
+                        Process process = new ProcessBuilder(tokens)
                                 .directory(currentDirectory)
                                 .inheritIO()
                                 .start();
