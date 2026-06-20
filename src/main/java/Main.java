@@ -8,6 +8,8 @@ import java.util.Scanner;
 
 public class Main {
 
+    private static File currentDirectory = new File(System.getProperty("user.dir"));
+
     public static String findExecutable(String command) {
         String pathEnv = System.getenv("PATH");
         String[] dirs = pathEnv.split(File.pathSeparator);
@@ -40,12 +42,40 @@ public class Main {
                 System.out.println(input.substring(5));
             }
 
+            else if (tokens[0].equals("pwd")) {
+                System.out.println(currentDirectory.getCanonicalPath());
+            }
+
+            else if (tokens[0].equals("cd")) {
+                String dir = tokens[1];
+                File newDirectory;
+
+                if (dir.equals("~")) {
+                    newDirectory = new File(System.getenv("HOME"));
+                }
+                else if (new File(dir).isAbsolute()) {
+                    newDirectory = new File(dir);
+                }
+                else {
+                    newDirectory = new File(currentDirectory, dir);
+                }
+
+                if (newDirectory.exists() && newDirectory.isDirectory()) {
+                    currentDirectory = newDirectory.getCanonicalFile();
+                }
+                else {
+                    System.out.println("cd: " + dir + ": No such file or directory");
+                }
+            }
+
             else if (tokens[0].equals("type")) {
                 String command = tokens[1];
 
                 if (command.equals("echo")
                         || command.equals("exit")
-                        || command.equals("type")) {
+                        || command.equals("type")
+                        || command.equals("pwd")
+                        || command.equals("cd")) {
 
                     System.out.println(command + " is a shell builtin");
                 }
@@ -69,6 +99,7 @@ public class Main {
                         List<String> command = Arrays.asList(tokens);
 
                         Process process = new ProcessBuilder(command)
+                                .directory(currentDirectory)
                                 .inheritIO()
                                 .start();
 
